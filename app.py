@@ -2,11 +2,10 @@ import streamlit as st
 
 try:
     st._config.set_option("theme.base", "light")
-    st._config.set_option("theme.primaryColor", "#2563eb")
-    st._config.set_option("theme.backgroundColor", "#f4f6fb")
+    st._config.set_option("theme.primaryColor", "#0f6b5c")
+    st._config.set_option("theme.backgroundColor", "#f5f6f8")
     st._config.set_option("theme.secondaryBackgroundColor", "#ffffff")
-    st._config.set_option("theme.textColor", "#0f172a")
-    st._config.set_option("theme.font", "sans serif")
+    st._config.set_option("theme.textColor", "#17202e")
 except Exception:
     pass
 
@@ -18,17 +17,9 @@ st.set_page_config(
 )
 
 GRADE_POINTS = {
-    "Skip": None,
-    "O": 10,
-    "A+": 9,
-    "A": 8,
-    "B+": 7,
-    "B": 6,
-    "C": 5,
-    "U/RA": 0,
+    "Skip": None, "O": 10, "A+": 9, "A": 8, "B+": 7, "B": 6, "C": 5, "U/RA": 0,
 }
-
-GRADE_OPTIONS = list(GRADE_POINTS.keys())
+GRADE_OPTIONS = list(GRADE_POINTS)
 
 CURRICULUM = {
     "Semester I": [
@@ -107,218 +98,107 @@ CURRICULUM = {
     ],
 }
 
-TOTAL_CURRICULUM_CREDITS = sum(cr for courses in CURRICULUM.values() for _, _, cr in courses)
+SEMESTERS = list(CURRICULUM)
+TOTAL_CREDITS = sum(cr for courses in CURRICULUM.values() for _, _, cr in courses)
+TOTAL_COURSES = sum(len(v) for v in CURRICULUM.values())
+MODES = ["Full (Sem 1–8)", "Single Sem", "Prev + Curr"]
+PREFIXES = dict(zip(MODES, ["full", "single", "prev"]))
 
-CUSTOM_CSS = """
+st.markdown(
+    """
 <style>
-@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&display=swap');
+.stApp, .stApp p, .stApp button, .stApp input, .stApp h1, .stApp h2, .stApp h3 {
+    font-family: 'IBM Plex Sans', system-ui, sans-serif;
+}
+.stApp {background: #f5f6f8;}
+section[data-testid="stSidebar"] button > div {width: 100%; justify-content: flex-start;}
+#MainMenu, footer {visibility: hidden;}
+header[data-testid="stHeader"] {background: transparent;}
+.block-container {max-width: 1040px; padding-top: 2.5rem;}
 
-html, body, [class*="css"] {
-    font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+section[data-testid="stSidebar"] {background: #111b2e;}
+section[data-testid="stSidebar"] p, section[data-testid="stSidebar"] h2 {color: #e6eaf2;}
+section[data-testid="stSidebar"] button {
+    background: transparent; border: 0; justify-content: flex-start;
 }
-.stApp {
-    background: linear-gradient(180deg, #eef2ff 0%, #f4f6fb 220px, #f8fafc 100%);
-    color: #0f172a;
+section[data-testid="stSidebar"] button[kind="primary"] {
+    background: rgba(255,255,255,.1); box-shadow: inset 3px 0 #4cc2aa;
 }
-.block-container {
-    padding-top: 1.25rem;
-    padding-bottom: 3rem;
-    max-width: 1140px;
-}
-#MainMenu, footer, header[data-testid="stHeader"] {
-    visibility: hidden;
-}
+section[data-testid="stSidebar"] button:hover {background: rgba(255,255,255,.07);}
 
-.hero-card {
-    position: relative;
-    overflow: hidden;
-    background: linear-gradient(125deg, #0b132b 0%, #1d4ed8 55%, #0284c7 100%);
-    padding: 28px 32px;
-    border-radius: 22px;
-    color: #ffffff;
-    margin-bottom: 18px;
-    box-shadow: 0 18px 40px -18px rgba(15, 23, 42, 0.45);
-    border: 1px solid rgba(255, 255, 255, 0.14);
+.title {font-size: 26px; font-weight: 700; line-height: 1.25;}
+.subtitle {color: #5d687a; margin: 4px 0 14px;}
+.stats {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 1px; background: #e1e4ea; border: 1px solid #e1e4ea;
+    border-radius: 8px; overflow: hidden; margin: 8px 0 16px;
 }
-.hero-flex {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: space-between;
-    align-items: center;
-    gap: 18px;
+.stat {background: #fff; padding: 16px 18px;}
+.stat small {display: block; color: #5d687a; font-size: 12px;}
+.stat b {display: block; font-size: 26px; line-height: 1.35;}
+.stat span {color: #5d687a; font-size: 12px;}
+.head {
+    display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px;
+    font-weight: 700; padding-bottom: 8px; border-bottom: 1px solid #e1e4ea;
 }
-.hero-badge {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    background: rgba(255, 255, 255, 0.16);
-    border: 1px solid rgba(255, 255, 255, 0.25);
-    padding: 5px 13px;
-    border-radius: 999px;
-    font-size: 12px;
-    font-weight: 700;
-    letter-spacing: 0.03em;
-    margin-bottom: 10px;
+.head span {font-weight: 400; font-size: 13px; color: #5d687a;}
+.code {color: #5d687a; font-size: 12px;}
+.chart {
+    display: grid; grid-template-columns: repeat(8, 1fr); gap: 8px;
+    height: 170px; background: #fff; border: 1px solid #e1e4ea;
+    border-radius: 8px; padding: 14px; margin-bottom: 16px;
 }
-.hero-title {
-    font-size: 32px;
-    font-weight: 800;
-    margin: 0 0 6px 0;
-    line-height: 1.15;
-    letter-spacing: -0.02em;
+.col {
+    display: flex; flex-direction: column; justify-content: flex-end;
+    align-items: center; font-size: 12px; color: #5d687a; min-width: 0;
 }
-.hero-sub {
-    font-size: 14px;
-    color: rgba(241, 245, 249, 0.9);
-    margin: 0;
-}
-.hero-score {
-    background: #ffffff;
-    color: #0f172a;
-    border-radius: 18px;
-    padding: 14px 22px;
-    min-width: 170px;
-    text-align: right;
-    box-shadow: 0 12px 26px rgba(2, 6, 23, 0.22);
-}
-.hero-score-lbl {
-    font-size: 11px;
-    font-weight: 800;
-    text-transform: uppercase;
-    letter-spacing: 0.08em;
-    color: #64748b;
-}
-.hero-score-val {
-    font-size: 36px;
-    font-weight: 800;
-    color: #1d4ed8;
-    line-height: 1.05;
-    margin-top: 2px;
-}
-.hero-score-tag {
-    font-size: 11.5px;
-    font-weight: 600;
-    color: #0f766e;
-    margin-top: 3px;
-}
-
-.kpi-grid {
-    display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 14px;
-    margin: 12px 0 18px 0;
-}
-@media (max-width: 820px) {
-    .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    .hero-title { font-size: 24px; }
-}
-.kpi-card {
-    background: #ffffff;
-    border: 1px solid #e2e8f0;
-    border-radius: 16px;
-    padding: 16px 18px;
-    box-shadow: 0 4px 14px rgba(15, 23, 42, 0.04);
-}
-.kpi-label {
-    font-size: 11px;
-    color: #64748b;
-    font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 0.06em;
-}
-.kpi-val {
-    font-size: 28px;
-    font-weight: 800;
-    color: #0f172a;
-    margin-top: 5px;
-    line-height: 1.1;
-}
-.kpi-note {
-    font-size: 12px;
-    color: #475569;
-    margin-top: 4px;
-}
-
-.sem-banner {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: space-between;
-    gap: 8px;
-    background: #eff6ff;
-    border: 1px solid #bfdbfe;
-    border-left: 4px solid #2563eb;
-    padding: 11px 15px;
-    border-radius: 12px;
-    margin-top: 10px;
-    font-size: 13.5px;
-    color: #1e3a8a;
-}
-
-div[data-testid="stExpander"] {
-    background: #ffffff;
-    border: 1px solid #e2e8f0;
-    border-radius: 16px;
-    margin-bottom: 12px;
-    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.03);
-    overflow: hidden;
-}
-div[data-testid="stExpander"] summary {
-    font-weight: 700;
-    font-size: 15px;
-    color: #0f172a;
-}
-div[data-testid="stDataFrame"] {
-    border: 1px solid #e2e8f0;
-    border-radius: 14px;
-    overflow: hidden;
-}
-div[data-testid="stRadio"] > div {
-    background: #ffffff;
-    padding: 6px 10px;
-    border-radius: 14px;
-    border: 1px solid #e2e8f0;
-    width: fit-content;
-}
+.col i {width: 100%; max-width: 38px; background: #0f6b5c; border-radius: 3px 3px 0 0;}
 </style>
-"""
+""",
+    unsafe_allow_html=True,
+)
 
-st.markdown(CUSTOM_CSS, unsafe_allow_html=True)
 
-if "expand_all_sems" not in st.session_state:
-    st.session_state.expand_all_sems = False
+def grade_key(prefix, sem, code):
+    return f"{prefix}_{sem}_{code}"
+
+
+# Streamlit drops the state of widgets that are not on screen.
+# Re-assigning it on every run keeps grades when you switch semester or mode.
+for prefix in PREFIXES.values():
+    for sem, courses in CURRICULUM.items():
+        for code, _, _ in courses:
+            k = grade_key(prefix, sem, code)
+            st.session_state[k] = st.session_state.get(k, "Skip")
+for k, default in [("prev_cgpa", 0.0), ("prev_credits", 0.0),
+                   ("sem", SEMESTERS[0]), ("show_all", False)]:
+    st.session_state[k] = st.session_state.get(k, default)
+
+
+def select_semester(sem):
+    st.session_state.sem = sem
+    st.session_state.show_all = False
 
 
 def reset_all_grades():
-    for sem_name, courses in CURRICULUM.items():
-        for code, _, _ in courses:
-            st.session_state[f"full_{sem_name}_{code}"] = "Skip"
-            st.session_state[f"single_{sem_name}_{code}"] = "Skip"
+    for prefix in PREFIXES.values():
+        for sem, courses in CURRICULUM.items():
+            for code, _, _ in courses:
+                st.session_state[grade_key(prefix, sem, code)] = "Skip"
 
 
-def compute_sem_stats(sem_name, prefix="full"):
-    points = 0.0
-    credits = 0.0
+def compute_sem_stats(sem, prefix):
+    points = credits = 0.0
     completed = 0
-    rows = []
-    for code, title, credit in CURRICULUM[sem_name]:
-        key = f"{prefix}_{sem_name}_{code}"
-        grade = st.session_state.get(key, "Skip")
-        gp = GRADE_POINTS[grade]
+    for code, _, credit in CURRICULUM[sem]:
+        gp = GRADE_POINTS[st.session_state[grade_key(prefix, sem, code)]]
         if gp is not None:
             points += gp * credit
             credits += credit
             completed += 1
-        rows.append(
-            {
-                "Code": code,
-                "Course": title,
-                "Credits": credit,
-                "Grade": grade,
-                "Points": "-" if gp is None else f"{gp * credit:g}",
-            }
-        )
-    sgpa = (points / credits) if credits > 0 else None
-    return sgpa, points, credits, completed, rows
+    sgpa = points / credits if credits else None
+    return sgpa, points, credits, completed
 
 
 def classify_standing(cgpa, credits):
@@ -333,186 +213,149 @@ def classify_standing(cgpa, credits):
     return "Needs Review"
 
 
+def fmt(value):
+    return "—" if value is None else f"{value:.2f}"
+
+
+def stat_strip(items):
+    cells = "".join(
+        f'<div class="stat"><small>{label}</small><b>{value}</b><span>{note}</span></div>'
+        for label, value, note in items
+    )
+    st.markdown(f'<div class="stats">{cells}</div>', unsafe_allow_html=True)
+
+
+def course_ledger(sem, prefix):
+    sgpa, _, credits, done = compute_sem_stats(sem, prefix)
+    with st.container(border=True):
+        st.markdown(
+            f'<div class="head">{sem}<span>SGPA {fmt(sgpa)} · {credits:g} credits · '
+            f"{done}/{len(CURRICULUM[sem])} courses</span></div>",
+            unsafe_allow_html=True,
+        )
+        for code, title, credit in CURRICULUM[sem]:
+            key = grade_key(prefix, sem, code)
+            info, grade, pts = st.columns([6, 2, 1], vertical_alignment="center")
+            info.markdown(
+                f'<div class="code">{code} · {credit:g} cr</div>{title}',
+                unsafe_allow_html=True,
+            )
+            grade.selectbox(f"Grade for {title}", GRADE_OPTIONS, key=key,
+                            label_visibility="collapsed")
+            gp = GRADE_POINTS[st.session_state[key]]
+            pts.markdown("–" if gp is None else f"**{gp * credit:g}**")
+
+
+mode = st.session_state.get("mode", MODES[0])
+prefix = PREFIXES[mode]
+
 with st.sidebar:
-    st.markdown("## ⚙️ Controls & Scale")
-    st.caption("PSNACET • B.E. CSE (R2022)")
+    st.markdown("## PSNACET")
+    st.markdown("B.E. CSE • Regulation 2022")
+    for sem in SEMESTERS:
+        sgpa = compute_sem_stats(sem, prefix)[0]
+        selected = sem == st.session_state.sem and not (
+            mode == MODES[0] and st.session_state.show_all
+        )
+        st.button(
+            f"{sem}  ·  {fmt(sgpa)}",
+            key=f"nav_{sem}",
+            type="primary" if selected else "secondary",
+            on_click=select_semester,
+            args=(sem,),
+            width="stretch",
+        )
+
+st.markdown(
+    f'<div class="title">CGPA &amp; SGPA Calculator</div>'
+    f'<div class="subtitle">Includes GE3152 (Heritage of Tamils) &amp; GE3252 (Tamils and '
+    f"Technology). Total curriculum: {TOTAL_CREDITS:g} credits.</div>",
+    unsafe_allow_html=True,
+)
+st.radio("Calculation Mode", MODES, key="mode", horizontal=True,
+         label_visibility="collapsed")
+current = st.session_state.sem
+
+if mode == MODES[0]:
+    stats = {sem: compute_sem_stats(sem, "full") for sem in SEMESTERS}
+    points = sum(s[1] for s in stats.values())
+    credits = sum(s[2] for s in stats.values())
+    done = sum(s[3] for s in stats.values())
+    cgpa = points / credits if credits else 0.0
+    standing = classify_standing(cgpa, credits)
+
+    stat_strip([
+        ("Current CGPA", f"{cgpa:.2f}", "out of 10.00"),
+        ("Standing", standing.replace("First Class with ", "") if credits else "—", standing),
+        ("Credits Counted", f"{credits:g}", f"of {TOTAL_CREDITS:g} total"),
+        ("Courses Entered", done, f"of {TOTAL_COURSES} courses"),
+        ("Indicative %", f"{cgpa * 10:.1f}%", "CGPA × 10 (check univ rule)"),
+    ])
+    st.progress(min(credits / TOTAL_CREDITS, 1.0))
+    st.toggle("Show all semesters", key="show_all")
+    for sem in SEMESTERS if st.session_state.show_all else [current]:
+        course_ledger(sem, "full")
+
+    st.markdown("#### SGPA by semester")
+    bars = "".join(
+        f'<div class="col"><span>{"" if s[0] is None else f"{s[0]:.2f}"}</span>'
+        f'<i style="height:{(s[0] or 0) * 11}px"></i><span>S{i}</span></div>'
+        for i, s in enumerate(stats.values(), 1)
+    )
+    st.markdown(f'<div class="chart">{bars}</div>', unsafe_allow_html=True)
+
+    st.markdown("#### Semester summary")
+    summary = [
+        {"Semester": sem, "SGPA": fmt(s[0]), "Credits": f"{s[2]:g}",
+         "Completed": f"{s[3]}/{len(CURRICULUM[sem])}"}
+        for sem, s in stats.items()
+    ]
+    st.dataframe(summary, hide_index=True, width="stretch")
+
+    if credits:
+        lines = [
+            "PSNACET B.E. CSE (R2022) - CGPA Summary",
+            f"Current CGPA: {cgpa:.2f} / 10.00 ({standing}) (Credits: {credits:g})",
+            "",
+        ] + [f"{r['Semester']}: SGPA {r['SGPA']} ({r['Credits']} cr)" for r in summary]
+        st.download_button(
+            "Download summary (.txt)",
+            data="\n".join(lines),
+            file_name="psnacet_cse_cgpa_summary.txt",
+            mime="text/plain",
+            type="primary",
+        )
+
+elif mode == MODES[1]:
+    sgpa, _, credits, done = compute_sem_stats(current, "single")
+    stat_strip([
+        (f"{current} SGPA", fmt(sgpa), ""),
+        ("Credits Counted", f"{credits:g}", ""),
+        ("Courses Entered", f"{done}/{len(CURRICULUM[current])}", ""),
+    ])
+    course_ledger(current, "single")
+
+else:
+    left, right = st.columns(2)
+    prev_cgpa = left.number_input("Previous CGPA", min_value=0.0, max_value=10.0,
+                                  step=0.01, key="prev_cgpa")
+    prev_credits = right.number_input("Previous Total Credits", min_value=0.0,
+                                      max_value=200.0, step=0.5, key="prev_credits")
+    sgpa, points, credits, _ = compute_sem_stats(current, "prev")
+    total = prev_credits + credits
+    new_cgpa = (prev_cgpa * prev_credits + points) / total if total else None
+    stat_strip([
+        ("New CGPA", fmt(new_cgpa), ""),
+        ("Current SGPA", fmt(sgpa), ""),
+        ("Total Credits", f"{total:g}", ""),
+    ])
+    course_ledger(current, "prev")
+
+st.button("Reset all grades", on_click=reset_all_grades)
+with st.expander("Grade scale"):
     st.dataframe(
         [{"Grade": k, "Point": v} for k, v in GRADE_POINTS.items() if v is not None],
         hide_index=True,
-        use_container_width=True,
+        width="stretch",
     )
-    st.divider()
-    st.button("🔄 Reset All Grades", on_click=reset_all_grades, use_container_width=True)
-    st.info("Non-credit / Induction / NCC courses are excluded from GPA calculation.")
-
-# Precompute live CGPA for hero banner
-preview_pts = 0.0
-preview_crs = 0.0
-for sem_name, courses in CURRICULUM.items():
-    for code, _, _ in courses:
-        key = f"full_{sem_name}_{code}"
-        if key not in st.session_state:
-            st.session_state[key] = "Skip"
-    _, pts, crs, _, _ = compute_sem_stats(sem_name, prefix="full")
-    preview_pts += pts
-    preview_crs += crs
-
-preview_cgpa = (preview_pts / preview_crs) if preview_crs > 0 else 0.0
-standing_tag = classify_standing(preview_cgpa, preview_crs)
-
-st.markdown(
-    f"""
-    <div class="hero-card">
-        <div class="hero-flex">
-            <div>
-                <div class="hero-badge">PSNACET • B.E. CSE (R2022)</div>
-                <div class="hero-title">🎓 CGPA &amp; SGPA Calculator</div>
-                <div class="hero-sub">Includes GE3152 (Heritage of Tamils) &amp; GE3252 (Tamils and Technology) • Total Curriculum: {TOTAL_CURRICULUM_CREDITS:g} Credits</div>
-            </div>
-            <div class="hero-score">
-                <div class="hero-score-lbl">Live CGPA</div>
-                <div class="hero-score-val">{preview_cgpa:.2f}</div>
-                <div class="hero-score-tag">{standing_tag}</div>
-            </div>
-        </div>
-    </div>
-    """,
-    unsafe_allow_html=True,
-)
-
-ctrl_left, ctrl_right = st.columns([3, 1])
-with ctrl_left:
-    mode = st.radio(
-        "Calculation Mode",
-        ["Full (Sem 1–8)", "Single Sem", "Prev + Curr"],
-        horizontal=True,
-        label_visibility="collapsed",
-    )
-with ctrl_right:
-    if mode == "Full (Sem 1–8)":
-        toggle_label = "Collapse All" if st.session_state.expand_all_sems else "Expand All (1–8)"
-        if st.button(toggle_label, use_container_width=True):
-            st.session_state.expand_all_sems = not st.session_state.expand_all_sems
-            st.rerun()
-
-if mode == "Full (Sem 1–8)":
-    overall_points = 0.0
-    overall_credits = 0.0
-    overall_completed = 0
-    total_courses = sum(len(v) for v in CURRICULUM.values())
-    sem_summaries = []
-    all_rows = []
-
-    for sem_name, courses in CURRICULUM.items():
-        default_open = st.session_state.expand_all_sems or (
-            sem_name in ["Semester I", "Semester II", "Semester III", "Semester IV"]
-        )
-        with st.expander(f"{sem_name}  ·  {len(courses)} courses", expanded=default_open):
-            cols = st.columns(2, gap="medium")
-            for idx, (code, title, credit) in enumerate(courses):
-                key = f"full_{sem_name}_{code}"
-                with cols[idx % 2]:
-                    st.selectbox(
-                        f"**{code}** — {title} ({credit:g} cr)",
-                        GRADE_OPTIONS,
-                        key=key,
-                    )
-            sgpa, pts, cr, done, rows = compute_sem_stats(sem_name, prefix="full")
-            overall_points += pts
-            overall_credits += cr
-            overall_completed += done
-            sgpa_text = f"{sgpa:.2f}" if sgpa is not None else "—"
-            st.markdown(
-                f'<div class="sem-banner"><span><b>{sem_name} SGPA:</b> {sgpa_text}</span><span><b>Credits Counted:</b> {cr:g} &nbsp;|&nbsp; <b>Courses:</b> {done}/{len(courses)}</span></div>',
-                unsafe_allow_html=True,
-            )
-            sem_summaries.append(
-                {
-                    "Semester": sem_name,
-                    "SGPA": sgpa_text,
-                    "Credits": f"{cr:g}",
-                    "Completed": f"{done}/{len(courses)}",
-                }
-            )
-            for r in rows:
-                if r["Grade"] != "Skip":
-                    all_rows.append({"Semester": sem_name, **r})
-
-    cgpa = (overall_points / overall_credits) if overall_credits > 0 else 0.0
-    pct_approx = cgpa * 10.0 if overall_credits > 0 else 0.0
-
-    st.markdown(
-        f"""
-        <div class="kpi-grid">
-            <div class="kpi-card">
-                <div class="kpi-label">Current CGPA</div>
-                <div class="kpi-val">{cgpa:.2f}</div>
-                <div class="kpi-note">out of 10.00</div>
-            </div>
-            <div class="kpi-card">
-                <div class="kpi-label">Credits Counted</div>
-                <div class="kpi-val">{overall_credits:g}</div>
-                <div class="kpi-note">of {TOTAL_CURRICULUM_CREDITS:g} total</div>
-            </div>
-            <div class="kpi-card">
-                <div class="kpi-label">Courses Entered</div>
-                <div class="kpi-val">{overall_completed}</div>
-                <div class="kpi-note">of {total_courses} courses</div>
-            </div>
-            <div class="kpi-card">
-                <div class="kpi-label">Indicative %</div>
-                <div class="kpi-val">{pct_approx:.1f}%</div>
-                <div class="kpi-note">CGPA × 10 (check univ rule)</div>
-            </div>
-        </div>
-        """,
-        unsafe_allow_html=True,
-    )
-
-    st.progress(min(overall_credits / TOTAL_CURRICULUM_CREDITS, 1.0))
-
-    st.markdown("### 📊 Semester Summary")
-    st.dataframe(sem_summaries, hide_index=True, use_container_width=True)
-
-    if all_rows:
-        summary_lines = [
-            "PSNACET B.E. CSE (R2022) - CGPA Summary",
-            f"Current CGPA: {cgpa:.2f} / 10.00 ({standing_tag}) (Credits: {overall_credits:g})",
-            "",
-        ] + [f"{s['Semester']}: SGPA {s['SGPA']} ({s['Credits']} cr)" for s in sem_summaries]
-        st.download_button(
-            "⬇️ Download Summary (.txt)",
-            data="\n".join(summary_lines),
-            file_name="psnacet_cse_cgpa_summary.txt",
-            mime="text/plain",
-        )
-    else:
-        st.warning("குறைந்தது ஒரு சப்ஜெக்ட்டுக்காவது Grade செலக்ட் பண்ணுங்க.")
-
-elif mode == "Single Sem":
-    sem_name = st.selectbox("Select Semester", list(CURRICULUM.keys()))
-    courses = CURRICULUM[sem_name]
-    cols = st.columns(2, gap="medium")
-    for idx, (code, title, credit) in enumerate(courses):
-        key = f"single_{sem_name}_{code}"
-        if key not in st.session_state:
-            st.session_state[key] = "Skip"
-        with cols[idx % 2]:
-            st.selectbox(
-                f"**{code}** — {title} ({credit:g} cr)",
-                GRADE_OPTIONS,
-                key=key,
-            )
-
-    sgpa, pts, cr, done, rows = compute_sem_stats(sem_name, prefix="single")
-    c1, c2, c3 = st.columns(3)
-    c1.metric(f"{sem_name} SGPA", f"{sgpa:.2f}" if sgpa is not None else "—")
-    c2.metric("Credits Counted", f"{cr:g}")
-    c3.metric("Courses Entered", f"{done}/{len(courses)}")
-    st.dataframe(rows, hide_index=True, use_container_width=True)
-
-else:
-    st.markdown("### 🧮 Previous CGPA + Current Semester")
-    col1, col2 = st.columns(2, gap="large")
-    prev_cgpa = col1.number_input("Previous CGPA", min_value=0.0, max_value=10.0, value=0.0, step=0.01)
-    prev_credits = col2.number_input("Previous Total Credits", min_value=0.0, max_value=200)
+    st.caption("Non-credit / Induction / NCC courses are excluded from GPA calculation.")
